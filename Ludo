@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Decision Ludo - Animated Ludo Board</title>
+  <style>
+    body { font-family: Arial; background:#111; color:white; text-align:center; }
+    #board { display:grid; grid-template-columns:15*50px; grid-template-rows:15*50px; margin:auto; margin-top:20px; }
+    .cell { width:50px; height:50px; border:1px solid #444; display:flex; align-items:center; justify-content:center; position:relative; }
+    .safe { border:2px solid gold; }
+    .piece { width:20px; height:20px; border-radius:50%; margin:1px; transition: transform 0.3s ease; }
+    .red { background:red; }
+    .blue { background:blue; }
+    .green { background:green; }
+    .yellow { background:yellow; color:black; }
+    button { padding:10px 20px; margin:10px; border-radius:8px; border:none; cursor:pointer; }
+    #questionBox { display:none; margin-top:20px; }
+  </style>
+</head>
+<body>
+<h1>🎲 Decision Ludo - Animated Ludo</h1>
+<h2 id="turnText"></h2>
+<div id="board"></div>
+<button onclick="rollDice()">Roll Dice</button>
+<h3 id="diceResult"></h3>
+
+<div id="questionBox">
+  <h2>Decision Question</h2>
+  <p id="questionText"></p>
+  <button onclick="chooseAnswer(0)" id="ans1"></button>
+  <button onclick="chooseAnswer(1)" id="ans2"></button>
+</div>
+
+<script>
+const boardSize = 15;
+const board = document.getElementById("board");
+let boardCells = [];
+let players = ["Player 1","Player 2","Player 3","Player 4"];
+let colors = ["red","blue","green","yellow"];
+let pieces = {};
+let positions = {};
+let paths = {};
+let currentTurn = 0;
+let diceValue = 0;
+let selectedAnswer = null;
+const questions = [
+  {q:"Study or play games?", a:["Study","Games"]},
+  {q:"Save money or buy shoes?", a:["Save","Shoes"]},
+  {q:"Help friend cheat or report?", a:["Help","Report"]}
+];
+
+// Create board
+for(let i=0;i<boardSize*boardSize;i++){
+  const c = document.createElement("div");
+  c.className="cell";
+  board.appendChild(c);
+  boardCells.push(c);
+}
+
+// Initialize pieces
+players.forEach(p=>{
+  pieces[p]=[0,0,0,0]; // 4 pieces per player
+  positions[p]=[-1,-1,-1,-1]; // -1 = home
+});
+
+// Define Ludo paths (simplified linear mapping)
+const basePath = [
+  2,3,4,5,6, 21,36,51,50,49, 48,33,18,19,20, 35,50,65,64,63, 
+  62,47,32,17,16, 15,30,45,44,43, 42,27,12,13,14, 29,44,59,58,57, 56,41,26,11,10,9
+];
+players.forEach((p,i)=>{
+  paths[p] = basePath.slice(); // Each player uses same path (for demo)
+});
+
+// Render pieces
+function renderPieces(){
+  boardCells.forEach(c=>c.innerHTML="");
+  players.forEach((p,pi)=>{
+    positions[p].forEach((pos,i)=>{
+      if(pos>=0){
+        const piece = document.createElement("div");
+        piece.className="piece "+colors[pi];
+        boardCells[paths[p][pos]].appendChild(piece);
+      }
+    });
+  });
+}
+
+// Update turn display
+function updateTurnText(){
+  document.getElementById("turnText").innerText = players[currentTurn]+"'s Turn";
+}
+
+// Roll dice
+function rollDice(){
+  diceValue = Math.floor(Math.random()*6)+1;
+  document.getElementById("diceResult").innerText="Rolled: "+diceValue;
+  if(diceValue===6){
+    askQuestion();
+  } else movePiece(diceValue);
+}
+
+// Decision question
+function askQuestion(){
+  const q=questions[Math.floor(Math.random()*questions.length)];
+  window.currentQuestion=q;
+  document.getElementById("questionText").innerText=q.q;
+  document.getElementById("ans1").innerText=q.a[0];
+  document.getElementById("ans2").innerText=q.a[1];
+  document.getElementById("questionBox").style.display="block";
+}
+
+// Player chooses answer
+function chooseAnswer(index){
+  selectedAnswer=index;
+  document.getElementById("questionBox").style.display="none";
+  const hostChoice=Math.floor(Math.random()*2); // Host chooses better answer
+  alert("Host (Player 1) chose: "+currentQuestion.a[hostChoice]);
+  if(selectedAnswer===hostChoice) movePieceAnimated(6); else movePieceAnimated(5);
+}
+
+// Animate movement
+function movePieceAnimated(steps){
+  const player = players[currentTurn];
+  for(let i=0;i<4;i++){
+    if(positions[player][i]<paths[player].length){
+      let target = positions[player][i]+steps;
+      if(target>=paths[player].length){
+        alert(player+" piece "+(i+1)+" reached finish!");
+        target = paths[player].length-1;
+      }
+      let current = positions[player][i];
+      const interval = setInterval(()=>{
+        if(current<target){
+          current++;
+          positions[player][i]=current;
+          renderPieces();
+        } else {
+          clearInterval(interval);
+          currentTurn=(currentTurn+1)%4;
+          updateTurnText();
+        }
+      },300);
+      break;
+    }
+  }
+}
+
+// Initial render
+renderPieces();
+updateTurnText();
+</script>
+</body>
+</html>
